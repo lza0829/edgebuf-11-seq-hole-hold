@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.db import 连接
-from app.modules import 边缓栈
+from app.modules import 帧序空洞搁置, 边缓栈
 
 api = APIRouter()
 
@@ -25,6 +25,16 @@ class 溢策体(BaseModel):
 class 窗体(BaseModel):
     环号: str = "环-节甲"
     窗号: str = ""
+
+
+class 跳序体(BaseModel):
+    到序: int = Field(ge=1)
+    环号: str = "环-节甲"
+
+
+class 补齐体(BaseModel):
+    序: int = Field(ge=1)
+    环号: str = "环-节甲"
 
 
 def _run(fn, *a, **k):
@@ -80,6 +90,26 @@ def 冲补一截(body: 窗体):
 @api.post("/api/半截清缓")
 def 半截清缓(body: 窗体):
     return _run(边缓栈.半截清缓, body.环号)
+
+
+@api.post("/api/灌跳序帧")
+def 灌跳序帧(body: 跳序体):
+    return _run(帧序空洞搁置.灌跳序帧, body.到序, body.环号)
+
+
+@api.post("/api/补齐缺序")
+def 补齐缺序(body: 补齐体):
+    return _run(帧序空洞搁置.补齐缺序, body.序, body.环号)
+
+
+@api.post("/api/半截洞搁清残")
+def 半截洞搁清残(body: 窗体):
+    return _run(帧序空洞搁置.半截洞搁清残, body.环号)
+
+
+@api.post("/api/正例点验")
+def 正例点验(body: 窗体):
+    return _run(帧序空洞搁置.正例点验, body.环号)
 
 
 @api.get("/api/缓核对")

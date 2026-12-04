@@ -4,6 +4,7 @@ import { api } from "../api.js";
 export default function 缓情屏() {
   const [情, set情] = useState(null);
   const [错, set错] = useState("");
+  const [到序, set到序] = useState(6);
   const 刷 = () => api("/api/情览").then(set情).catch((e) => set错(e.message));
   useEffect(() => { 刷(); }, []);
   const 跑 = async (path, body) => {
@@ -19,9 +20,14 @@ export default function 缓情屏() {
       <div className="行">
         <button className="次" onClick={() => 跑("/api/清场归零")}>清场归零</button>
         <button className="珀" onClick={() => 跑("/api/灌一撮帧", { 条数: 3 })}>灌一撮帧</button>
+        <button className="珀" onClick={() => 跑("/api/灌跳序帧", { 到序: Number(到序) })}>灌跳序帧</button>
+        <input className="序框" value={到序} onChange={(e) => set到序(e.target.value)} />
         <button onClick={刷}>刷新</button>
       </div>
       {错 && <div className="错">{错}</div>}
+      {情 && 情.空洞警 && (
+        <div className="错">空洞警：缺序 {情.缺序}{情.搁置 ? `（已搁置 ${情.证号}）` : "（未搁置）"}</div>
+      )}
       {情 && (
         <ul className="徽">
           {Object.entries(情).map(([k, v]) => (

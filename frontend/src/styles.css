@@ -138,6 +138,16 @@ th, td {
   padding: 9px 10px;
 }
 th { background: #e3efe9; font-weight: 700; }
+.缺列 { background: #f9e8e4; color: #a33b2b; font-weight: 700; }
+.落列 { background: #e2f0ea; color: #1f6e64; font-weight: 700; }
+.好 { color: #1f6e3a; font-weight: 700; margin: 8px 0; }
+.序框 {
+  width: 72px;
+  padding: 7px 8px;
+  border: 1px solid var(--线);
+  border-radius: 8px;
+  font: inherit;
+}
 @media (max-width: 900px) {
   .顶轨 { grid-template-columns: 1fr; }
   .英雄 h1 { font-size: 32px; }

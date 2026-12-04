@@ -7,6 +7,8 @@ import 缓环仓 from "./pages/缓环仓.jsx";
 import 水位钉 from "./pages/水位钉.jsx";
 import 溢弃策 from "./pages/溢弃策.jsx";
 import 补传轨 from "./pages/补传轨.jsx";
+import 云落册 from "./pages/云落册.jsx";
+import 洞搁证 from "./pages/洞搁证.jsx";
 import 缓核对 from "./pages/缓核对.jsx";
 
 const 链 = [
@@ -17,6 +19,8 @@ const 链 = [
   ["/水位钉", "水位钉"],
   ["/溢弃策", "溢弃策"],
   ["/补传轨", "补传轨"],
+  ["/云落册", "云落册"],
+  ["/洞搁证", "洞搁证"],
   ["/缓核对", "缓核对"],
 ];
 
@@ -50,6 +54,8 @@ export default function App() {
           <Route path="/水位钉" element={<水位钉 />} />
           <Route path="/溢弃策" element={<溢弃策 />} />
           <Route path="/补传轨" element={<补传轨 />} />
+          <Route path="/云落册" element={<云落册 />} />
+          <Route path="/洞搁证" element={<洞搁证 />} />
           <Route path="/缓核对" element={<缓核对 />} />
         </Routes>
       </main>

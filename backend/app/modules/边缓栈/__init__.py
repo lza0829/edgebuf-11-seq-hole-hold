@@ -92,11 +92,14 @@ CREATE TABLE IF NOT EXISTS 空桩 (
 );
 """
     )
+    from app.modules import 帧序空洞搁置
+
+    帧序空洞搁置.初始化(c)
 
 
 def 清场归零(c) -> dict:
     初始化(c)
-    for t in ("云落册", "补传轨", "溢弃账", "溢弃策", "水位钉", "入帧簿", "缓环仓", "边节点"):
+    for t in ("云落册", "补传轨", "溢弃账", "溢弃策", "水位钉", "入帧簿", "缓环仓", "边节点", "洞搁证"):
         c.execute(f"DELETE FROM {t}")
     ts = 现在()
     c.execute(
@@ -127,7 +130,7 @@ def 清场归零(c) -> dict:
 def 情览(c) -> dict:
     环 = c.execute("SELECT * FROM 缓环仓 WHERE 环号='环-节甲'").fetchone()
     水 = c.execute("SELECT * FROM 水位钉 WHERE 环号='环-节甲'").fetchone()
-    return {
+    出 = {
         "节点数": c.execute("SELECT COUNT(*) FROM 边节点").fetchone()[0],
         "在线数": c.execute("SELECT COUNT(*) FROM 边节点 WHERE 态='在线'").fetchone()[0],
         "环已用": 环["已用"] if 环 else 0,
@@ -139,6 +142,16 @@ def 情览(c) -> dict:
         "补传窗": c.execute("SELECT COUNT(*) FROM 补传轨 WHERE 态='开'").fetchone()[0],
         "云落行": c.execute("SELECT COUNT(*) FROM 云落册").fetchone()[0],
     }
+    from app.modules import 帧序空洞搁置
+
+    洞 = 帧序空洞搁置.空洞情(c)
+    出["悬空序"] = 洞["悬空序"]  # 悬空序徽与核证缺序同源
+    出["缺序"] = 洞["缺序"]
+    出["搁置"] = 洞["搁置"]
+    出["证号"] = 洞["证号"] or "无"
+    出["云落最大序"] = 洞["云落最大序"]
+    出["空洞警"] = 洞["空洞警"]
+    return 出
 
 
 def _环(c, 环号: str = "环-节甲"):
@@ -197,6 +210,9 @@ def 灌一撮帧(c, 条数: int = 3, 环号: str = "环-节甲") -> dict:
             (序, ts, 环号),
         )
         写入.append({"帧号": 帧号, "序": 序})
+    from app.modules import 帧序空洞搁置
+
+    帧序空洞搁置.空洞扫描(c, 环号)  # 入帧侧贯通：灌帧顺带扫洞发证
     c.commit()
     return {"写入": 写入, "情览": 情览(c)}
 
@@ -285,10 +301,17 @@ def 冲补一截(c, 窗号: str = "", 环号: str = "环-节甲") -> dict:
         raise 边缓异常("无开窗")
     if 窗["态"] != "开":
         raise 边缓异常("窗已收")
+    from app.modules import 帧序空洞搁置
+
+    # 补传闸只核不写：窗内空洞必须核到洞搁证，无证即失败闭（帧序空洞）
+    挡 = 帧序空洞搁置.冲补前核(c, 窗["环号"], 窗["起序"], 窗["止序"])
     帧们 = c.execute(
         "SELECT * FROM 入帧簿 WHERE 环号=? AND 态='在环' AND 序>=? AND 序<=? ORDER BY 序",
         (窗["环号"], 窗["起序"], 窗["止序"]),
     ).fetchall()
+    if 挡:
+        # 凭证搁置：只落缺序前的连续段，缺序段不得进云落
+        帧们 = [f for f in 帧们 if f["序"] < 挡["缺序"]]
     落 = []
     ts = 现在()
     for f in 帧们:
@@ -316,7 +339,11 @@ def 冲补一截(c, 窗号: str = "", 环号: str = "环-节甲") -> dict:
         c.execute("UPDATE 缓环仓 SET 已用=? WHERE 环号=?", (已用, 窗["环号"]))
     c.execute("UPDATE 补传轨 SET 态='收' WHERE 窗号=?", (窗["窗号"],))
     c.commit()
-    return {"窗号": 窗["窗号"], "落数": len(落), "情览": 情览(c)}
+    出 = {"窗号": 窗["窗号"], "落数": len(落), "搁置": 挡 is not None, "情览": 情览(c)}
+    if 挡:
+        出["缺序"] = 挡["缺序"]
+        出["证号"] = 挡["证号"]
+    return 出
 
 
 def 半截清缓(c, 环号: str = "环-节甲") -> dict:
@@ -362,12 +389,25 @@ def 缓核对(c, 环号: str = "环-节甲") -> dict:
         == 0
     )
     ok = 位通 and 水通 and 云通 and not 半截脏
+    from app.modules import 帧序空洞搁置
+
+    洞 = 帧序空洞搁置.空洞情(c, 环号)
+    洞漏 = 洞["缺序"] > 0 and (not 洞["搁置"] or 洞["云落最大序"] >= 洞["缺序"])
+    ok = ok and not 洞漏
     return {
         "核对位": "通过" if ok else "未过",
         "环占用对齐": 位通,
         "水位未越尾": 水通,
         "半截脏": 半截脏,
         "云落行": 云落,
+        "环号": 环号,
+        "缺序": 洞["缺序"],
+        "搁置": 洞["搁置"],
+        "证号": 洞["证号"] or "无",
+        "云落最大序": 洞["云落最大序"],
+        "悬空序": 洞["悬空序"],
+        "空洞警": 洞["空洞警"],
+        "洞漏": 洞漏,
         "情览": 情览(c),
     }
 
@@ -383,6 +423,7 @@ def 列表(c, 表: str) -> list[dict]:
         "补传轨",
         "云落册",
         "空桩",
+        "洞搁证",
     }
     if 表 not in 允许:
         raise 边缓异常("未知表")
